@@ -21,6 +21,14 @@ Lorekeeper is the new name for LoreBin. It adds a full-screen lorebook workspace
 - The book-atlas button in the classic World Info editor's toolbar
 - `/lorekeeper [book name]`
 
+## Activation settings (2.6.0)
+
+**Tools → Activation settings** shows SillyTavern's global World Info activation settings without opening the classic drawer: scan depth, context %, budget cap, min activations, max depth, max recursion steps, insertion strategy, and the include names, recursive scan, case-sensitive, match whole words, group scoring and overflow alert switches.
+
+- Each control drives SillyTavern's own control, so changes save immediately and SillyTavern's rules still apply (min activations and max recursion steps switch each other off; the one being ignored is dimmed).
+- A line at the top works out how many lore tokens each message may use, from context % of your context size and the cap.
+- If SillyTavern's own drawer changes a value while the popup is open, the popup follows it.
+
 ## Lore used (2.4.0)
 
 - Lorekeeper remembers which lorebook entries went into the prompt for each reply and saves the list with the reply in the chat (`message.extra.lore_used`: `[{ world, uid, title, constant }]`). Each swipe keeps its own list.
@@ -57,6 +65,7 @@ The list uses the same filter, view (All / On / Off / Always on) and sort as the
 - **Bulk delete:** entries or whole books, with search and filters.
 - **Recycle bin:** every deletion from any editor is kept for 30 days by default, with an undo pop-up.
 - **Repair links:** points card and set links at renamed or retired books.
+- **Activation settings:** SillyTavern's global lorebook activation settings (see above).
 
 Slash commands `/lorebin`, `/lore-bulkdelete`, `/loresets`, `/loreset-apply` and `/loreset-remove` still work.
 

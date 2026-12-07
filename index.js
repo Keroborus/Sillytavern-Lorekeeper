@@ -1802,3 +1802,23 @@ jQuery(async () => {
 
 // Exposed for other extensions / debugging (also under the old name).
 if (!LOREBIN_RUNNING) window.Lorekeeper = window.LoreBin = { openWorkspace, openEntry: (book, uid) => openWorkspace(book, uid), loreUsed, _workspace: _workspaceState, openBulkDelete, openRecycleBin, restoreBatch, restoreMany, listBatches, bulkDeleteEntries, bulkDeleteBooks, describeLinks, openLoreSets, loreSets: getLoreSetsApi(), repairLinks };
+
+// 2.7.0: the "Show" filter in the Lorekeeper windows (bulk delete, lorebooks, Lore Set cards) as a chip with an ×,
+// under the search boxes, so it is clear when something is hidden.
+document.addEventListener('change', ev => {
+    const sel = ev.target instanceof Element ? ev.target.closest('.lorebin select.lorebin-filter') : null;
+    const bar = sel?.closest('.lorebin-toolbar');
+    if (!bar) return;
+    let box = bar.nextElementSibling;
+    if (!box?.classList.contains('lorebin-fbar')) {
+        box = document.createElement('div');
+        box.className = 'lk-fbar lorebin-fbar';
+        box.innerHTML = '<span>Filtered by</span><button type="button" class="lk-fchip" title="Remove this filter"><span></span><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>';
+        box.querySelector('button').addEventListener('click', () => { sel.value = 'all'; sel.dispatchEvent(new Event('change', { bubbles: true })); sel.focus(); });
+        bar.after(box);
+    }
+    box.hidden = sel.value === 'all';
+    const label = sel.selectedOptions[0]?.textContent ?? '';
+    box.querySelector('button > span').textContent = label;
+    box.querySelector('button').setAttribute('aria-label', `Remove filter: ${label}`);
+});

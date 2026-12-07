@@ -15,6 +15,7 @@ import {
     world_names, loadWorldInfo, saveWorldInfo, createWorldInfoEntry, createNewWorldInfo,
     moveWorldInfoEntry, showWorldEditor, getFreeWorldName, updateWorldInfoList, world_info_position,
 } from '../../../world-info.js';
+import { openActivationSettings } from './activation.js';
 
 const LOG = '[Lorekeeper/Workspace]';
 const ctx = () => SillyTavern.getContext();
@@ -23,6 +24,8 @@ const ctx = () => SillyTavern.getContext();
 let D = null;
 
 const VIEWS = ['All', 'On', 'Off', 'Always on'];
+/** 2.7.0: the entry filter in use, as a chip with an × */
+const viewChip = () => (S.view ? `<span class="lk-fbar"><span class="lk-faint">Filtered by</span><button type="button" class="lk-fchip" data-act="clear-view" title="Remove this filter" aria-label="Remove filter: ${VIEWS[S.view]}">${VIEWS[S.view]}<i class="fa-solid fa-xmark" aria-hidden="true"></i></button></span>` : '');
 const SORTS = ['Priority', 'Title', 'Tokens', 'Newest', 'Custom'];
 const CUSTOM_SORT = 4;
 const HIT_LIMIT_PER_BOOK = 5;
@@ -442,6 +445,7 @@ function build() {
             <h4 class="lk-section">Tools</h4>
             <div class="lk-tools">
                 <button type="button" class="lk-row" data-act="sets"><i class="fa-solid fa-layer-group"></i><span>Lore Sets</span></button>
+                <button type="button" class="lk-row" data-act="activation"><i class="fa-solid fa-sliders"></i><span>Activation settings</span></button>
                 <button type="button" class="lk-row" data-act="bulk"><i class="fa-solid fa-trash-can-arrow-up"></i><span>Bulk delete</span></button>
                 <button type="button" class="lk-row" data-act="bin"><i class="fa-solid fa-recycle"></i><span>Recycle bin</span></button>
                 <button type="button" class="lk-row" data-act="repair"><i class="fa-solid fa-link"></i><span>Repair links</span></button>
@@ -691,6 +695,7 @@ function renderBookRow(name, result = null, terms = null, budget = null) {
                 <button type="button" class="lk-btn lk-btn-sm" data-act="cycle-view" title="Show which entries">${VIEWS[S.view]}</button>
                 <button type="button" class="lk-btn lk-btn-sm" data-act="cycle-sort" title="Sort entries"><i class="fa-solid fa-arrow-down-wide-short"></i>${SORTS[sortIndex()]}</button>
                 <button type="button" class="lk-icon-btn lk-primary lk-small" data-act="new-entry" aria-label="New entry" title="New entry"><i class="fa-solid fa-plus"></i></button>
+                ${viewChip()}
             </div>
             ${list.map(renderEntryRow).join('') || '<span class="lk-hint">No entries match.</span>'}
         </div>`;
@@ -963,6 +968,7 @@ function renderOverview(el) {
                     <button type="button" class="lk-btn lk-btn-sm lk-primary" data-act="new-entry"><i class="fa-solid fa-plus"></i>New entry</button>
                 </div>
             </div>
+            <div class="lk-ov-fbar"></div>
             <div class="lk-ov-list" role="list"></div>
         </div>`;
     renderOverviewList(list);
@@ -972,6 +978,8 @@ function renderOverviewList(list = visibleEntries()) {
     const box = S.root?.querySelector('.lk-ov-list');
     if (!box) return;
     const total = Object.keys(S.data?.entries ?? {}).length;
+    const fbar = S.root.querySelector('.lk-ov-fbar');
+    if (fbar) fbar.innerHTML = viewChip();
     const count = S.root.querySelector('.lk-ov-count');
     if (count) count.textContent = list.length === total ? plural(total, 'entry', 'entries') : `${list.length} of ${total}`;
     box.innerHTML = list.map(renderOvRow).join('') || '<span class="lk-hint">No entries match.</span>';
@@ -1349,6 +1357,11 @@ const ACTIONS = {
         renderTree();
         refreshOverview();
     },
+    'clear-view': () => {
+        S.view = 0;
+        renderTree();
+        refreshOverview();
+    },
     'cycle-sort': () => {
         ws().sort = (sortIndex() + 1) % SORTS.length;
         D.save();
@@ -1512,6 +1525,7 @@ const ACTIONS = {
         document.getElementById('world_import_file')?.click();
     },
     sets: () => D.openLoreSets(),
+    activation: () => openActivationSettings(),
     bulk: () => D.openBulkDelete(S.book),
     bin: () => D.openRecycleBin(),
     repair: () => D.repairLinks(),
