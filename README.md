@@ -21,6 +21,17 @@ Lorekeeper is the new name for LoreBin. It adds a full-screen lorebook workspace
 - The book-atlas button in the classic World Info editor's toolbar
 - `/lorekeeper [book name]`
 
+## Auto-file rules (2.8.0)
+
+A book whose name starts with a set prefix, and that isn't in a folder yet, goes into that folder by itself: when it's saved (a new book from MemoryBooks or Tracker Enhanced's milestones) and once each time SillyTavern starts. Books you move by hand stay where you put them, since only unfiled books are filed.
+
+Edit the rules from any folder's menu (the ⋯ button) → **Auto-file rules…**, one per line: `name starts with → folder`. The defaults:
+
+- `~ Milestones → 6 · Chat · Memory & Timelines` (Tracker Enhanced's milestone lorebooks)
+- `Ω -  → 6 · Chat · Memory & Timelines` (MemoryBooks, named "Ω - {{char}} & {{user}} - {{chat}}")
+
+Clear the box to turn auto-filing off.
+
 ## Activation settings (2.6.0)
 
 **Tools → Activation settings** shows SillyTavern's global World Info activation settings without opening the classic drawer: scan depth, context %, budget cap, min activations, max depth, max recursion steps, insertion strategy, and the include names, recursive scan, case-sensitive, match whole words, group scoring and overflow alert switches.

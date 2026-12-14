@@ -287,6 +287,62 @@ async function flushSave() {
     }
 }
 
+// ───────────────────────────── auto-filing (2.8.0) ─────────────────────────────
+// A book whose name starts with a rule's prefix, and that isn't in a folder yet, is filed in the rule's
+// folder: when it's saved (new books from MemoryBooks, Tracker Enhanced's milestones) and once at startup.
+// Only unfiled books are filed, so moving one by hand afterwards sticks. Rules: ws().autoFile, edited from
+// any folder's menu ("Auto-file rules…").
+const AUTO_FILE_DEFAULT = [
+    { prefix: '~ Milestones', folder: '6 · Chat · Memory & Timelines' },
+    { prefix: 'Ω - ', folder: '6 · Chat · Memory & Timelines' },
+];
+function autoFileRules() {
+    const w = ws();
+    if (!Array.isArray(w.autoFile)) { w.autoFile = AUTO_FILE_DEFAULT.map(r => ({ ...r })); D.save(); }
+    return w.autoFile.filter(r => r && String(r.prefix ?? '').trim() && String(r.folder ?? '').trim());
+}
+const autoFolderFor = name => {
+    const n = String(name ?? '').toLowerCase();
+    return String(autoFileRules().find(r => n.startsWith(String(r.prefix).toLowerCase()))?.folder ?? '').trim();
+};
+const autoFileTimers = new Map();
+/** Files `name` if a rule matches and it's unfiled. Waits for saves to settle: the new book is usually written again at once. */
+function scheduleAutoFile(name, delay = 2000) {
+    if (!autoFolderFor(name)) return;
+    clearTimeout(autoFileTimers.get(name));
+    autoFileTimers.set(name, setTimeout(() => { autoFileTimers.delete(name); autoFile(name).catch(err => console.warn(LOG, 'Could not file', name, err)); }, delay));
+}
+async function autoFile(name) {
+    const folder = autoFolderFor(name);
+    if (!folder || !world_names.includes(name)) return false;
+    if (name === S.book && S.data) { if (String(S.data.metadata?.folder ?? '').trim()) return false; }
+    else {
+        const data = await loadWorldInfo(name);
+        if (!data || String(data.metadata?.folder ?? '').trim()) return false;
+    }
+    await moveBook(name, folder);
+    if (!ws().folders.includes(folder)) { ws().folders.push(folder); D.save(); }
+    console.log(LOG, `Filed "${name}" in "${folder}" (auto-file rule)`);
+    return true;
+}
+/** Once per session: every unfiled book that matches a rule. */
+async function autoFileSweep() {
+    for (const n of names()) {
+        if (!autoFolderFor(n) || S.info.get(n)?.folder) continue;
+        try { await autoFile(n); } catch (err) { console.warn(LOG, 'Could not file', n, err); }
+    }
+}
+async function editAutoFileRules() {
+    const text = autoFileRules().map(r => `${r.prefix} → ${r.folder}`).join('\n');
+    const raw = await ctx().Popup.show.input('Auto-file rules', 'One rule per line: <b>name starts with → folder</b>. Only books that aren\'t in a folder yet are filed, when they\'re saved.', text, { rows: 6 });
+    if (raw == null) return;
+    const rules = String(raw).split(/\r?\n/).map(l => l.split(/\s*(?:→|=>|->)\s*/)).filter(p => p.length === 2 && p[0] && p[1].trim()).map(([prefix, folder]) => ({ prefix, folder: folder.trim() }));
+    ws().autoFile = rules;
+    D.save();
+    toastr.info(rules.length ? `${rules.length} auto-file rule${rules.length === 1 ? '' : 's'} saved.` : 'Auto-filing is off (no rules).', 'Lorekeeper');
+    await autoFileSweep();
+}
+
 /** Called for every lorebook save SillyTavern makes (from any editor). */
 export function noteBookSaved(name, data) {
     if (!name || !data) return;
@@ -294,6 +350,7 @@ export function noteBookSaved(name, data) {
     const now = infoFrom(data);
     remember(name, data);
     persistInfo();
+    if (!now.folder) scheduleAutoFile(name);
     S.lastSavedElsewhere = { name, at: Date.now() };
     if (!S.root) return;
     if (name === S.book && !S.dirty && JSON.stringify(data) !== S.lastSaved) {
@@ -1546,6 +1603,7 @@ const ACTIONS = {
                 { label: 'Rename folder', icon: 'fa-pen', run: () => renameFolder(folder) },
                 { label: 'Remove folder (books become unfiled)', icon: 'fa-folder-minus', run: () => removeFolder(folder) },
             ]),
+            { label: 'Auto-file rules…', icon: 'fa-wand-magic-sparkles', run: () => editAutoFileRules() },
         ]);
     },
     'rename-book': async () => {
@@ -1938,6 +1996,8 @@ export function initWorkspace(deps) {
             for (const [name, info] of Object.entries(saved)) if (!S.info.has(name)) S.info.set(name, info);
         }
     }).catch(() => {});
+    // 2.8.0: file any unfiled book that matches an auto-file rule, once the book list is loaded
+    setTimeout(() => autoFileSweep().catch(err => console.warn(LOG, 'Auto-file sweep failed', err)), 6000);
 }
 
 /** For debugging from the browser console: window.Lorekeeper._workspace */
